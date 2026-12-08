@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sapphire Hotel - Booking, Receipt &amp; Discount (Wahab)</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0;color:#172033;background:linear-gradient(135deg,#eef2ff,#f5f0ff 50%,#e8f6ff) fixed}
+header{background:linear-gradient(120deg,#172554,#1e3a8a,#6d28d9);text-align:center;padding:30px 16px;border-bottom:4px solid #fbbf24;box-shadow:0 6px 20px rgba(23,37,84,.35)}
+header h1{margin:0;font:clamp(32px,6vw,50px) Georgia,serif;letter-spacing:2px;color:#fde68a}
+header p{margin:6px 0 0;color:#fff;opacity:.85}
+nav{position:sticky;top:0;z-index:5;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px;background:#172554}
+nav a,nav button{color:#fff;background:transparent;border:0;border-radius:30px;padding:8px 16px;margin:0;font:14px Arial,sans-serif;text-decoration:none;cursor:pointer;box-shadow:none}
+nav [aria-current],nav [aria-selected=true]{background:#fbbf24;color:#172554;font-weight:bold}
+main{max-width:800px;margin:auto;padding:16px}
+section{background:#fff;border-radius:10px;padding:18px;margin-bottom:16px;border-top:4px solid #3157d5;box-shadow:0 4px 14px rgba(49,87,213,.12)}
+h2{margin-top:0;font-size:20px;color:#1e3a8a;padding-bottom:6px;border-bottom:2px solid #e3e7f0}
+label{display:block;margin-top:10px;font-weight:bold;font-size:14px}
+input,select{width:100%;box-sizing:border-box;padding:9px;margin-top:4px;border:1px solid #ccd3e0;border-radius:6px;background:#fbfcff}
+input:focus,select:focus{outline:none;border-color:#3157d5;box-shadow:0 0 0 4px rgba(49,87,213,.18)}
+.check input{width:auto;margin-right:6px}
+.go{background:linear-gradient(135deg,#3157d5,#6d28d9);color:#fff;border:0;border-radius:6px;padding:11px 18px;margin-top:14px;cursor:pointer;box-shadow:0 4px 10px rgba(49,87,213,.35);transition:transform .15s,filter .2s}
+.go:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.message{font-weight:bold;white-space:pre-line}
+.message:not(:empty){background:#ecfdf5;border-left:4px solid #10b981;border-radius:6px;padding:10px 12px}
+.small{padding:8px 10px;border-radius:8px;border-left:4px solid #3157d5;background:#f5f7ff;font-size:14px}
+.off{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+table{width:100%;border-collapse:collapse}
+td,th{border-bottom:1px solid #e3e7f0;padding:8px;text-align:left;font-size:14px}
+th{background:#f1f0ff;color:#4c1d95}
+#bookButton{background:linear-gradient(135deg,#059669,#0d9488)}
+#outButton{background:linear-gradient(135deg,#e11d48,#f97316)}
+#receipt{display:none;border:2px dashed #3157d5}
+#receiptText{font-size:14px;white-space:pre-wrap;background:#fffdf5;border:1px solid #fde68a;border-radius:8px;padding:12px}
+#outMessage:not(:empty),#printMessage:not(:empty){background:#fff1f2;border-left-color:#e11d48}
+@media print{header,nav,section:not(#receipt),#receipt button,#printMessage{display:none}}
+</style>
+</head>
+<body>
+<header><h1>Sapphire Hotel</h1><p>Booking, discount and receipt</p></header>
+<nav>
+  <a href="jawad.html">🛏️ Rooms</a>
+  <a href="zaima.html">🍽️ Info &amp; Food</a>
+  <a href="wahab.html" aria-current="page">📝 Booking</a>
+</nav>
+<nav role="tablist">
+  <button type="button" role="tab" data-go="book">Book</button>
+  <button type="button" role="tab" data-go="list">Bookings</button>
+  <button type="button" role="tab" data-go="out">Check Out</button>
+</nav>
+<main>
+  <section data-tab="book">
+    <h2>Book a Room</h2>
+    <form id="bookForm" onsubmit="return false">
+      <label>Room <select id="bookRoom" required></select></label>
+      <label>Customer name <input id="name" required pattern=".*\S.*"></label>
+      <label>Phone number <input id="phone" type="tel" required pattern=".*\d.*"></label>
+      <label>Number of nights <input id="nights" type="number" min="1" max="365" step="1" required></label>
+      <label>Payment
+        <select id="plan"><option value="1">Full payment</option><option value="2">Half payment</option></select>
+      </label>
+      <label class="check"><input id="accept" type="checkbox" required>I accept damage charges with 20% extra</label>
+      <button type="button" class="go" id="bookButton">Book Room</button>
+    </form>
+    <p class="message" id="bookMessage"></p>
+  </section>
+
+  <section data-tab="list">
+    <h2>Current Bookings</h2>
+    <table>
+      <thead><tr><th>Room</th><th>Name</th><th>Nights</th><th>Remaining</th></tr></thead>
+      <tbody id="bookingList"></tbody>
+    </table>
+  </section>
+
+  <section data-tab="out">
+    <h2>Check Out</h2>
+    <form id="outForm" onsubmit="return false">
+      <label>Booked room <select id="outRoom" required></select></label>
+      <label>Damage cost (0 if none) <input id="damage" type="number" min="0" step="1" value="0" required></label>
+      <button type="button" class="go" id="outButton">Check Out</button>
+      <p class="message" id="outMessage"></p>
+    </form>
+  </section>
+
+  <section id="receipt" data-tab="out">
+    <h2>Final Receipt</h2>
+    <pre id="receiptText"></pre>
+    <button type="button" class="go" id="printButton">Print Receipt</button>
+    <button type="button" class="go" id="saveButton">Download Receipt</button>
+    <p class="message" id="printMessage" role="status"></p>
+  </section>
+</main>
+<script>
+  // Room data (same as zaima_rooms.py)
+  var ROOM_TYPES = {
+    Economy: { price: 4000, extraPercent: 0, extraPerNight: 0 },
+    Deluxe: { price: 8000, extraPercent: 10, extraPerNight: 0 },
+    Suite: { price: 15000, extraPercent: 0, extraPerNight: 2000 }
+  };
+  var DISCOUNT_DEALS = { Economy: { min: 6, percent: 12 }, Deluxe: { min: 4, percent: 18 }, Suite: { min: 2, percent: 23 } };
+  var DAMAGE_EXTRA_PERCENT = 20;
+  var ROOMS = {};
+  [[100, "Economy"], [200, "Deluxe"], [300, "Suite"]].forEach(function (f) {
+    for (var n = 1; n <= 4; n++) ROOMS[f[0] + n] = f[1];
+  });
+
+  // Bookings are shared with jawad.html through localStorage
+  var bookings = {};
+  try { bookings = JSON.parse(localStorage.getItem("sapphireBookings")) || {}; } catch (e) {}
+  function saveBookings() {
+    try { localStorage.setItem("sapphireBookings", JSON.stringify(bookings)); } catch (e) {}
+  }
+  function get(id) { return document.getElementById(id); }
+
+  // calculate_bill: price x nights plus the extra charges of that class
+  function calculateBill(type, nights) {
+    var info = ROOM_TYPES[type];
+    var extra = Math.floor(info.price * nights * info.extraPercent / 100) + info.extraPerNight * nights;
+    return { price: info.price, extra: extra, total: info.price * nights + extra };
+  }
+
+  // find_discount: percentage for a long stay (0 if none)
+  function findDiscount(type, nights) {
+    var deal = DISCOUNT_DEALS[type];
+    return nights >= deal.min ? deal.percent : 0;
+  }
+
+  // Drop-downs and bookings table
+  function showAll() {
+    var free = '<option value="">Select a room</option>', used = free;
+    for (var room in ROOMS) {
+      var option = '<option value="' + room + '">' + room + " - " + ROOMS[room] + "</option>";
+      if (room in bookings) used += option; else free += option;
+    }
+    get("bookRoom").innerHTML = free;
+    get("outRoom").innerHTML = used;
+
+    get("bookingList").textContent = "";
+    for (var number in bookings) {
+      var b = bookings[number], row = get("bookingList").insertRow();
+      row.insertCell().textContent = number;
+      row.insertCell().textContent = b.name;
+      row.insertCell().textContent = b.nights;
+      row.insertCell().textContent = "Rs. " + (b.total - b.paid);
+    }
+    if (Object.keys(bookings).length === 0) {
+      get("bookingList").innerHTML = '<tr><td colspan="4">No bookings.</td></tr>';
+    }
+  }
+
+  // book_room
+  get("bookButton").onclick = function () {
+    var room = get("bookRoom").value, nights = Number(get("nights").value), problem = "";
+    if (!room) problem = "Please select a room.";
+    else if (room in bookings) problem = "That room is not available.";
+    else if (!get("name").value.trim()) problem = "Please enter the customer name.";
+    else if (!/\d/.test(get("phone").value)) problem = "Please enter the phone number.";
+    else if (!Number.isInteger(nights) || nights < 1 || nights > 365) problem = "Please enter nights from 1 to 365.";
+    else if (!get("accept").checked) problem = "Please tick the box to accept damage charges.";
+    if (problem) { get("bookMessage").textContent = problem; return; }
+
+    var bill = calculateBill(ROOMS[room], nights);
+    var paid = get("plan").value === "2" ? Math.floor(bill.total / 2) : bill.total;
+    bookings[room] = {
+      name: get("name").value.trim(), phone: get("phone").value.trim(), nights: nights,
+      price: bill.price, extra: bill.extra, total: bill.total, paid: paid
+    };
+    get("bookMessage").textContent = "Room " + room + " booked successfully!\nTotal bill: Rs. " + bill.total +
+      "\nPaid: Rs. " + paid + "\nRemaining: Rs. " + (bill.total - paid);
+    get("receipt").style.display = "none";
+    saveBookings();
+    get("bookForm").reset();
+    showAll();
+  };
+
+  // make_receipt + check_out
+  get("outButton").onclick = function () {
+    var room = get("outRoom").value, b = bookings[room], damage = Number(get("damage").value);
+    get("printMessage").textContent = "";
+    if (!b || !Number.isInteger(damage) || damage < 0) {
+      get("outMessage").textContent = b ? "Damage cost must be 0 or more." : "Please select a booked room.";
+      return;
+    }
+    get("outMessage").textContent = "";
+
+    var percent = findDiscount(ROOMS[room], b.nights);
+    var discount = Math.floor(b.total * percent / 100);
+    var damageExtra = Math.floor(damage * DAMAGE_EXTRA_PERCENT / 100);
+    var finalBill = b.total - discount + damage + damageExtra;
+    var remaining = finalBill - b.paid;
+    var line = "-----------------------------------";
+
+    var receipt = [
+      "========== FINAL RECEIPT ==========",
+      "Name            : " + b.name,
+      "Phone           : " + b.phone,
+      "Room            : " + room + " " + ROOMS[room],
+      "Nights          : " + b.nights,
+      "Price per night : Rs. " + b.price,
+      line,
+      "Room charges    : Rs. " + (b.price * b.nights),
+      "Extra charges   : Rs. " + b.extra,
+      "Total           : Rs. " + b.total
+    ];
+    if (percent > 0) receipt.push("Discount        : " + percent + "%", "You saved       : Rs. " + discount);
+    else receipt.push("Discount        : No discount");
+    receipt.push(
+      "Damage cost     : Rs. " + damage,
+      "Damage extra    : Rs. " + damageExtra,
+      line,
+      "Final bill      : Rs. " + finalBill,
+      "Already paid    : Rs. " + b.paid,
+      (remaining >= 0 ? "Pay now         : Rs. " : "Refund          : Rs. ") + Math.abs(remaining),
+      "============ THANK YOU ============"
+    );
+    get("receiptText").textContent = receipt.join("\n");
+
+    delete bookings[room];
+    saveBookings();
+    get("bookMessage").textContent = "";
+    get("outForm").reset();
+    showAll();
+    get("receipt").style.display = "block";
+    get("receipt").scrollIntoView();
+  };
+
+  // Print the receipt, or say that printing is not available
+  get("printButton").onclick = function () {
+    var started = false;
+    function onStart() { started = true; }
+    window.addEventListener("beforeprint", onStart);
+    get("printMessage").textContent = "";
+    try { window.print(); } catch (e) {}
+    setTimeout(function () {
+      window.removeEventListener("beforeprint", onStart);
+      var text = started
+        ? "If no printer is shown in the print window, the printer is not available. Connect it, or choose Save as PDF."
+        : "Printer not available. Printing does not work here. Use Download Receipt.";
+      get("printMessage").textContent = text;
+      if (!started) alert(text);
+    }, 1000);
+  };
+
+  // save_receipt: download the receipt as a text file
+  get("saveButton").onclick = function () {
+    var link = document.createElement("a");
+    link.href = "data:text/plain;charset=utf-8," + encodeURIComponent(get("receiptText").textContent);
+    link.download = "receipt.txt";
+    link.click();
+  };
+
+  // Tabs: Book / Bookings / Check Out
+  function showTab(name) {
+    document.querySelectorAll("[data-tab]").forEach(function (s) { s.classList.toggle("off", s.dataset.tab !== name); });
+    document.querySelectorAll("[data-go]").forEach(function (t) { t.setAttribute("aria-selected", t.dataset.go === name); });
+  }
+  document.querySelectorAll("[data-go]").forEach(function (t) { t.onclick = function () { showTab(t.dataset.go); }; });
+
+  showAll();
+  showTab("book");
+
+  // A room picked on jawad.html is selected here
+  try {
+    var picked = localStorage.getItem("sapphireRoom");
+    localStorage.removeItem("sapphireRoom");
+    if (picked && !(picked in bookings) && picked in ROOMS) get("bookRoom").value = picked;
+  } catch (e) {}
+</script>
+</body>
+</html>

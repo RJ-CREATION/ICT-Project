@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sapphire Hotel</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f2f4f9; color: #172033; margin: 0; }
+  header { background: #172554; color: white; text-align: center; padding: 18px; }
+  header h1 { margin: 0; }
+  main { max-width: 800px; margin: auto; padding: 16px; }
+  section { background: white; border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+  h2 { margin-top: 0; font-size: 20px; }
+  .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .room { border-radius: 8px; padding: 10px; text-align: center; background: #e6f7ef; }
+  .room.booked { background: #ffd9a0; border: 2px solid #d97706; }
+  label { display: block; margin-top: 10px; font-weight: bold; font-size: 14px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 9px; margin-top: 4px; border: 1px solid #ccd3e0; border-radius: 6px; }
+  .check input { width: auto; margin-right: 6px; }
+  button { background: #3157d5; color: white; border: 0; border-radius: 6px; padding: 11px 18px; margin-top: 14px; cursor: pointer; }
+  .message { font-weight: bold; white-space: pre-line; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { border-bottom: 1px solid #e3e7f0; padding: 8px; text-align: left; font-size: 14px; }
+  #receipt { display: none; border: 2px dashed #3157d5; }
+  #receiptText { font-size: 14px; white-space: pre-wrap; }
+  .room { border: 2px solid transparent; font: inherit; color: inherit; margin: 0; }
+  .room.selected { border-color: #3157d5; background: #dbe4ff; }
+  .room:disabled { cursor: not-allowed; }
+  .room.booked { border-color: #d97706; }
+  @media print { header, section:not(#receipt), #receipt button, #printMessage { display: none; } }
+  .small { font-size: 14px; }
+
+  /* ===== Colors & effects ===== */
+  body { background: linear-gradient(135deg, #eef2ff 0%, #f5f0ff 50%, #e8f6ff 100%); background-attachment: fixed; }
+
+  header {
+    background: linear-gradient(120deg, #172554, #1e3a8a, #6d28d9, #1e3a8a);
+    background-size: 300% 300%;
+    animation: headerFlow 12s ease infinite;
+    box-shadow: 0 6px 20px rgba(23, 37, 84, 0.35);
+    border-bottom: 4px solid #fbbf24;
+  }
+  header h1 { letter-spacing: 2px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); animation: dropIn 0.8s ease both; }
+  header p { margin: 6px 0 0; opacity: 0.85; animation: dropIn 1.1s ease both; }
+  @keyframes headerFlow { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+  @keyframes dropIn { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+
+  section {
+    border-top: 4px solid #3157d5;
+    box-shadow: 0 4px 14px rgba(49, 87, 213, 0.12);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    animation: fadeUp 0.6s ease both;
+  }
+  section:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(49, 87, 213, 0.22); }
+  main > section:nth-child(2) { border-top-color: #059669; animation-delay: 0.1s; }
+  main > section:nth-child(3) { border-top-color: #7c3aed; animation-delay: 0.2s; }
+  main > section:nth-child(4) { border-top-color: #e11d48; animation-delay: 0.3s; }
+  #receipt { border-top-color: #3157d5; background: linear-gradient(#ffffff, #f3f6ff); }
+  #receipt.show-receipt { animation: popIn 0.5s ease both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+
+  h2 { color: #1e3a8a; padding-bottom: 6px; border-bottom: 2px solid #e3e7f0; }
+  main > section:nth-child(2) h2 { color: #047857; }
+  main > section:nth-child(3) h2 { color: #6d28d9; }
+  main > section:nth-child(4) h2 { color: #be123c; }
+
+  /* Room cards: one color per room class */
+  .room { cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
+  .room.Economy { background: linear-gradient(145deg, #e6f7ef, #c9f0dc); color: #065f46; }
+  .room.Deluxe  { background: linear-gradient(145deg, #e0f2fe, #bfdbfe); color: #1e3a8a; }
+  .room.Suite   { background: linear-gradient(145deg, #fef3c7, #fde68a); color: #78350f; }
+  .room:not(:disabled):hover { transform: translateY(-5px) scale(1.04); box-shadow: 0 8px 18px rgba(23, 32, 51, 0.22); }
+  .room.Economy:not(:disabled):hover { border-color: #10b981; }
+  .room.Deluxe:not(:disabled):hover  { border-color: #3b82f6; }
+  .room.Suite:not(:disabled):hover   { border-color: #f59e0b; }
+  .room.booked { background: repeating-linear-gradient(45deg, #ffd9a0, #ffd9a0 10px, #ffe7c2 10px, #ffe7c2 20px); color: #7c2d12; border-color: #d97706; opacity: 0.9; }
+  .room.selected { background: linear-gradient(145deg, #dbe4ff, #c7d2fe); color: #1e1b4b; border-color: #3157d5; box-shadow: 0 0 0 4px rgba(49, 87, 213, 0.25); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(49, 87, 213, 0.08); } }
+
+  /* Inputs */
+  input, select { transition: border-color 0.2s ease, box-shadow 0.2s ease; background: #fbfcff; }
+  input:focus, select:focus { outline: none; border-color: #3157d5; box-shadow: 0 0 0 4px rgba(49, 87, 213, 0.18); }
+
+  /* Buttons */
+  button:not(.room) { background: linear-gradient(135deg, #3157d5, #6d28d9); box-shadow: 0 4px 10px rgba(49, 87, 213, 0.35); transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease; }
+  button:not(.room):hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(109, 40, 217, 0.4); filter: brightness(1.08); }
+  button:not(.room):active { transform: translateY(0) scale(0.97); }
+  #bookButton { background: linear-gradient(135deg, #059669, #0d9488); box-shadow: 0 4px 10px rgba(5, 150, 105, 0.35); }
+  #bookButton:hover { box-shadow: 0 8px 16px rgba(5, 150, 105, 0.45); }
+  #outButton { background: linear-gradient(135deg, #e11d48, #f97316); box-shadow: 0 4px 10px rgba(225, 29, 72, 0.35); }
+  #outButton:hover { box-shadow: 0 8px 16px rgba(225, 29, 72, 0.45); }
+
+  /* Messages & table */
+  .message:not(:empty) { background: #ecfdf5; border-left: 4px solid #10b981; border-radius: 6px; padding: 10px 12px; animation: fadeUp 0.4s ease both; }
+  #outMessage:not(:empty), #printMessage:not(:empty) { background: #fff1f2; border-left-color: #e11d48; }
+  th { background: #f1f0ff; color: #4c1d95; }
+  tbody tr { transition: background 0.2s ease; }
+  tbody tr:hover { background: #f5f3ff; }
+  #receiptText { background: #fffdf5; border: 1px solid #fde68a; border-radius: 8px; padding: 12px; }
+
+  /* Discount / room info lines */
+  .small { padding: 8px 10px; border-radius: 8px; border-left: 4px solid #3157d5; background: #f5f7ff; transition: transform 0.2s ease; }
+  .small:hover { transform: translateX(4px); }
+  section .small:nth-of-type(1) { border-left-color: #10b981; background: #f0fdf7; }
+  section .small:nth-of-type(2) { border-left-color: #3b82f6; background: #eff6ff; }
+  section .small:nth-of-type(3) { border-left-color: #f59e0b; background: #fffbeb; }
+  section .small:nth-of-type(4) { border-left-color: #e11d48; background: #fff1f2; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  @media print { header, section:not(#receipt), #receipt button, #printMessage { display: none; } #receipt { animation: none; box-shadow: none; } }
+
+  /* ===== Tabs, banner and food menu ===== */
+  header { padding: 46px 16px 54px; position: relative; overflow: hidden; }
+  header h1 { font-family: Georgia, serif; font-size: clamp(34px, 7vw, 56px); color: #fde68a; }
+  header::before { content: "\2726  \2726  \2726  \2726  \2726"; display: block; color: #fbbf24; letter-spacing: 8px; margin-bottom: 8px; }
+  header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; opacity: .22;
+    background: repeating-linear-gradient(90deg, #fff 0 26px, transparent 26px 34px, #fff 34px 52px, transparent 52px 70px); }
+  nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; overflow-x: auto; padding: 10px; background: rgba(23,37,84,.95); }
+  nav button:not(.room) { margin: 0 auto; white-space: nowrap; background: transparent; box-shadow: none; border-radius: 30px; }
+  nav button:not(.room)[aria-selected="true"] { background: #fbbf24; color: #172554; font-weight: bold; }
+  .off { display: none !important; }
+  .meal { margin: 18px 0; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(23,32,51,.14); }
+  .meal h3 { margin: 0; padding: 18px; color: white; font: 24px Georgia, serif; background: linear-gradient(120deg, var(--a), var(--b)); }
+  .meal h3 small { display: block; font: 13px Arial, sans-serif; margin-top: 4px; }
+  .dishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 12px; }
+  .dish { text-align: center; padding: 14px 8px; border-radius: 12px; background: #f8f7ff; transition: transform .2s; }
+  .dish:hover { transform: translateY(-5px); }
+  .dish span { display: block; font-size: 40px; margin-bottom: 6px; }
+  .dish b { display: block; margin-top: 6px; color: #6d28d9; }
+  @media print { nav { display: none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Sapphire Hotel</h1>
+  <p>Hotel Management System</p>
+</header>
+
+<nav role="tablist"><button type="button" role="tab" data-go="rooms">🛏️ Rooms</button><button type="button" role="tab" data-go="food">🍽️ Food Menu</button><button type="button" role="tab" data-go="book">📝 Book</button><button type="button" role="tab" data-go="list">📋 Bookings</button><button type="button" role="tab" data-go="out">🧾 Check Out</button></nav>
+
+<main>
+  <section data-tab="rooms">
+    <h2>Rooms</h2>
+    <p class="small"><b>Economy: Rs. 4000</b> - Single bed, Fan, Wi-Fi, Bathroom. Services: Room cleaning, Towels</p>
+    <p class="small"><b>Deluxe: Rs. 8000 (+10%)</b> - Queen bed, AC, TV, Wi-Fi, Bathroom. Services: Room cleaning, Breakfast, Towels</p>
+    <p class="small"><b>Suite: Rs. 15000 (+Rs. 2000 per night)</b> - King bed, AC, Smart TV, Fridge, Wi-Fi, Premium bathroom. Services: Breakfast, Room service, Cleaning, Laundry</p>
+    <p class="small"><b>Discounts:</b> Economy 12% (6+ nights), Deluxe 18% (4+ nights), Suite 23% (2+ nights)</p>
+    <p><b>Click an available room to select it:</b></p>
+    <div class="rooms" id="roomList"></div>
+  </section>
+
+  <section data-tab="book">
+    <h2>Book a Room</h2>
+    <form id="bookForm" onsubmit="return false">
+      <label>Room <select id="bookRoom" required></select></label>
+      <label>Customer name <input id="name" required pattern=".*\S.*"></label>
+      <label>Phone number <input id="phone" type="tel" required pattern=".*\d.*"></label>
+      <label>Number of nights <input id="nights" type="number" min="1" max="365" step="1" required></label>
+      <label>Payment
+        <select id="plan">
+          <option value="1">Full payment</option>
+          <option value="2">Half payment</option>
+        </select>
+      </label>
+      <label class="check"><input id="accept" type="checkbox" required>I accept damage charges with 20% extra</label>
+      <button type="button" id="bookButton">Book Room</button>
+    </form>
+    <p class="message" id="bookMessage"></p>
+  </section>
+
+  <section data-tab="list">
+    <h2>Current Bookings</h2>
+    <table>
+      <thead><tr><th>Room</th><th>Name</th><th>Nights</th><th>Remaining</th></tr></thead>
+      <tbody id="bookingList"></tbody>
+    </table>
+  </section>
+
+  <section data-tab="out">
+    <h2>Check Out</h2>
+    <form id="outForm" onsubmit="return false">
+      <label>Booked room <select id="outRoom" required></select></label>
+      <label>Damage cost (0 if none) <input id="damage" type="number" min="0" step="1" value="0" required></label>
+      <button type="button" id="outButton">Check Out</button>
+      <p class="message" id="outMessage"></p>
+    </form>
+  </section>
+
+  <section id="receipt" data-tab="out">
+    <h2>Final Receipt</h2>
+    <pre id="receiptText"></pre>
+    <button type="button" id="printButton">Print Receipt</button>
+    <button type="button" id="saveButton">Download Receipt</button>
+    <p class="message" id="printMessage" role="status"></p>
+  </section>
+
+  <section data-tab="food">
+    <h2>Food Menu</h2>
+    <p>Breakfast is included with Deluxe and Suite rooms.</p>
+    <div id="foodList"></div>
+  </section>
+</main>
+
+<script>
+  // Room prices per night
+  var economyPrice = 4000;
+  var deluxePrice = 8000;
+  var suitePrice = 15000;
+
+  // Extra charges
+  var deluxeExtraPercent = 10;
+  var suiteExtraPerNight = 2000;
+  var damageExtraPercent = 20;
+
+  // Discounts for long stays
+  var economyDiscount = 12;  // 6 or more nights
+  var deluxeDiscount = 18;   // 4 or more nights
+  var suiteDiscount = 23;    // 2 or more nights
+
+  // Room number : room type
+  var rooms = {
+    101: "Economy", 102: "Economy", 103: "Economy", 104: "Economy",
+    201: "Deluxe", 202: "Deluxe", 203: "Deluxe", 204: "Deluxe",
+    301: "Suite", 302: "Suite", 303: "Suite", 304: "Suite"
+  };
+
+  // Booked rooms are saved here
+  var bookings = {};
+  try {
+    bookings = JSON.parse(localStorage.getItem("sapphireBookings")) || {};
+  } catch (error) {}
+
+  function saveBookings() {
+    try {
+      localStorage.setItem("sapphireBookings", JSON.stringify(bookings));
+    } catch (error) {}
+  }
+
+  function get(id) {
+    return document.getElementById(id);
+  }
+
+  // Show typed text safely inside HTML
+  function safe(text) {
+    return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  }
+
+  // Show rooms, drop-down lists and bookings
+  function showAll() {
+    var cards = "";
+    var free = '<option value="">Select a room</option>';
+    var used = '<option value="">Select a room</option>';
+    var table = "";
+
+    for (var room in rooms) {
+      var option = '<option value="' + room + '">' + room + " - " + rooms[room] + "</option>";
+      if (room in bookings) {
+        cards += '<button type="button" class="room booked ' + rooms[room] + '" disabled><b>' + room + "</b><br>" + rooms[room] + "<br><b>BOOKED</b><br>" + safe(bookings[room].name) + "</button>";
+        used += option;
+      } else {
+        cards += '<button type="button" class="room ' + rooms[room] + '" data-room="' + room + '"><b>' + room + "</b><br>" + rooms[room] + "<br>Available</button>";
+        free += option;
+      }
+    }
+
+    get("roomList").innerHTML = cards;
+    get("bookRoom").innerHTML = free;
+    get("outRoom").innerHTML = used;
+
+    get("bookingList").textContent = "";
+    for (var number in bookings) {
+      var b = bookings[number];
+      var row = get("bookingList").insertRow();
+      row.insertCell().textContent = number;
+      row.insertCell().textContent = b.name;
+      row.insertCell().textContent = b.nights;
+      row.insertCell().textContent = "Rs. " + (b.total - b.paid);
+    }
+    if (Object.keys(bookings).length === 0) {
+      get("bookingList").innerHTML = '<tr><td colspan="4">No bookings.</td></tr>';
+    }
+  }
+
+  // Highlight the selected room card
+  function markSelected() {
+    document.querySelectorAll("[data-room]").forEach(function (card) {
+      card.classList.toggle("selected", card.dataset.room === get("bookRoom").value);
+    });
+  }
+
+  get("roomList").onclick = function (event) {
+    var card = event.target.closest("[data-room]");
+    if (!card) return;
+    get("bookRoom").value = card.dataset.room;
+    markSelected();
+    get("bookForm").scrollIntoView({ behavior: "smooth" });
+  };
+  get("bookRoom").onchange = markSelected;
+
+  // Book a room
+  get("bookButton").onclick = function () {
+    var room = get("bookRoom").value;
+    var nights = Number(get("nights").value);
+
+    // Check the form and say what is missing
+    var problem = "";
+    if (!room) problem = "Please select a room.";
+    else if (!get("name").value.trim()) problem = "Please enter the customer name.";
+    else if (!/\d/.test(get("phone").value)) problem = "Please enter the phone number.";
+    else if (!Number.isInteger(nights) || nights < 1 || nights > 365) problem = "Please enter nights from 1 to 365.";
+    else if (!get("accept").checked) problem = "Please tick the box to accept damage charges.";
+    if (problem) {
+      get("bookMessage").textContent = problem;
+      return;
+    }
+    var price, extra;
+
+    if (rooms[room] === "Economy") {
+      price = economyPrice;
+      extra = 0;
+    } else if (rooms[room] === "Deluxe") {
+      price = deluxePrice;
+      extra = Math.floor(price * nights * deluxeExtraPercent / 100);
+    } else {
+      price = suitePrice;
+      extra = suiteExtraPerNight * nights;
+    }
+
+    var total = price * nights + extra;
+    var paid = total;
+    if (get("plan").value === "2") {
+      paid = Math.floor(total / 2);
+    }
+
+    bookings[room] = {
+      name: get("name").value.trim(),
+      phone: get("phone").value.trim(),
+      nights: nights, price: price, extra: extra, total: total, paid: paid
+    };
+
+    get("bookMessage").textContent = "Room " + room + " booked successfully!\nTotal bill: Rs. " + total +
+      "\nPaid: Rs. " + paid + "\nRemaining: Rs. " + (total - paid);
+    get("receipt").style.display = "none";
+    saveBookings();
+    get("bookForm").reset();
+    showAll();
+    get("roomList").scrollIntoView({ behavior: "smooth" });
+  };
+
+  // Check out and show the final receipt
+  get("outButton").onclick = function () {
+    var room = get("outRoom").value;
+    var b = bookings[room];
+    var damage = Number(get("damage").value);
+
+    if (!b || !Number.isInteger(damage) || damage < 0) {
+      get("outMessage").textContent = b ? "Damage cost must be 0 or more." : "Please select a booked room.";
+      return;
+    }
+    get("outMessage").textContent = "";
+
+    // Find the discount
+    var percent = 0;
+    if (rooms[room] === "Suite" && b.nights >= 2) {
+      percent = suiteDiscount;
+    } else if (rooms[room] === "Deluxe" && b.nights >= 4) {
+      percent = deluxeDiscount;
+    } else if (rooms[room] === "Economy" && b.nights >= 6) {
+      percent = economyDiscount;
+    }
+
+    var discount = Math.floor(b.total * percent / 100);
+    var damageExtra = Math.floor(damage * damageExtraPercent / 100);
+    var finalBill = b.total - discount + damage + damageExtra;
+    var remaining = finalBill - b.paid;
+
+    var line = "-----------------------------------";
+    var receipt = [
+      "========== FINAL RECEIPT ==========",
+      "Name            : " + b.name,
+      "Phone           : " + b.phone,
+      "Room            : " + room + " " + rooms[room],
+      "Nights          : " + b.nights,
+      "Price per night : Rs. " + b.price,
+      line,
+      "Room charges    : Rs. " + (b.price * b.nights),
+      "Extra charges   : Rs. " + b.extra,
+      "Total           : Rs. " + b.total
+    ];
+    if (percent > 0) {
+      receipt.push("Discount        : " + percent + "%", "You saved       : Rs. " + discount);
+    } else {
+      receipt.push("Discount        : No discount");
+    }
+    receipt.push(
+      "Damage cost     : Rs. " + damage,
+      "Damage extra    : Rs. " + damageExtra,
+      line,
+      "Final bill      : Rs. " + finalBill,
+      "Already paid    : Rs. " + b.paid,
+      (remaining >= 0 ? "Pay now         : Rs. " : "Refund          : Rs. ") + Math.abs(remaining),
+      "============ THANK YOU ============"
+    );
+    get("receiptText").textContent = receipt.join("\n");
+
+    delete bookings[room];
+    saveBookings();
+    get("bookMessage").textContent = "";
+    get("outForm").reset();
+    showAll();
+    get("receipt").style.display = "block";
+    get("receipt").classList.remove("show-receipt");
+    void get("receipt").offsetWidth;   // restart the pop-in effect
+    get("receipt").classList.add("show-receipt");
+    get("receipt").scrollIntoView();
+  };
+
+  // Print the receipt, or say that printing is not available
+  get("printButton").onclick = function () {
+    var started = false;
+    function onStart() { started = true; }
+    window.addEventListener("beforeprint", onStart);
+    get("printMessage").textContent = "";
+
+    try {
+      window.print();
+    } catch (error) {}
+
+    setTimeout(function () {
+      window.removeEventListener("beforeprint", onStart);
+      var text = started
+        ? "If no printer is shown in the print window, the printer is not available. Connect it, or choose Save as PDF."
+        : "Printer not available. Printing does not work here. Use Download Receipt.";
+      get("printMessage").textContent = text;
+      if (!started) alert(text);
+    }, 1000);
+  };
+
+  // Save the receipt as a text file
+  get("saveButton").onclick = function () {
+    var link = document.createElement("a");
+    link.href = "data:text/plain;charset=utf-8," + encodeURIComponent(get("receiptText").textContent);
+    link.download = "receipt.txt";
+    link.click();
+  };
+
+  // Clear the old print message after each check-out
+  get("outButton").addEventListener("click", function () {
+    get("printMessage").textContent = "";
+  });
+
+
+  // Food menu (same data as zaima_room.py)
+  var mealMenu = {"Breakfast": {"time": "7:00 AM - 11:00 AM", "items": [["Halwa Puri with Chana", 600], ["Paratha with Omelette", 450], ["Aloo Paratha with Yogurt", 400], ["Continental Breakfast", 900], ["Tea / Coffee", 150]]}, "Lunch": {"time": "12:00 PM - 4:00 PM", "items": [["Chicken Biryani", 700], ["Chicken Karahi with Naan", 1500], ["Daal Chawal", 450], ["Grilled Chicken Sandwich", 800], ["Fresh Salad Bowl", 350]]}, "Dinner": {"time": "7:00 PM - 11:00 PM", "items": [["Mutton Karahi with Naan", 2200], ["Beef Steak with Fries", 1800], ["Chicken Handi", 1600], ["Vegetable Pulao", 600], ["Kheer / Gulab Jamun", 350]]}};
+  var icons = { Breakfast: ["🫓","🍳","🥔","🥐","☕"], Lunch: ["🍛","🍗","🍲","🥪","🥗"], Dinner: ["🍖","🥩","🥘","🍚","🍮"] };
+  var colors = { Breakfast: ["#c2410c","#d97706"], Lunch: ["#047857","#0d9488"], Dinner: ["#312e81","#7c3aed"] };
+  get("foodList").innerHTML = Object.keys(mealMenu).map(function (meal) {
+    var dishes = mealMenu[meal].items.map(function (item, i) {
+      return '<div class="dish"><span aria-hidden="true">' + icons[meal][i] + '</span>' + item[0] + '<b>Rs. ' + item[1] + '</b></div>';
+    }).join("");
+    return '<div class="meal" style="--a:' + colors[meal][0] + ';--b:' + colors[meal][1] + '"><h3>' + meal +
+      '<small>' + mealMenu[meal].time + '</small></h3><div class="dishes">' + dishes + '</div></div>';
+  }).join("");
+
+  // Tabs: show only the sections of the chosen tab
+  function showTab(name) {
+    document.querySelectorAll("[data-tab]").forEach(function (s) { s.classList.toggle("off", s.dataset.tab !== name); });
+    document.querySelectorAll("[data-go]").forEach(function (t) { t.setAttribute("aria-selected", t.dataset.go === name); });
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll("[data-go]").forEach(function (t) {
+    t.onclick = function () { showTab(t.dataset.go); };
+  });
+  get("roomList").addEventListener("click", function (event) {
+    if (event.target.closest("[data-room]")) showTab("book");
+  });
+
+  showAll();
+  showTab("rooms");
+</script>
+</body>
+</html>
